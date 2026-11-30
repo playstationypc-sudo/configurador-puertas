@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#c8102e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Darriero Puertas">
+<title>Configurador de puertas Darriero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: herramienta de trabajo para el instalador, con el móvil en una mano delante de la fachada.
+IDEA: una app de cámara: la puerta ocupa la pantalla y el pedido sube desde abajo como una hoja.
+PICTURE: la puerta en 3D a pantalla completa; el chat es una hoja deslizable.
+COLOUR and TYPE: blanco, gris hormigón y rojo Darriero en un acento; Archivo.
+LAYOUT: móvil primero (visor arriba, hoja abajo con tres alturas); en ordenador, chat a la derecha.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#151617);--panel:light-dark(#ffffff,#1e2022);--ink:light-dark(#1b1d1f,#ecebe8);--mute:light-dark(#64666a,#a2a4a8);--line:light-dark(#dddbd6,#3a3d41);--red:#c8102e;--bot:light-dark(#efeeea,#2a2d30);--sheetH:46dvh;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body[data-s=peek]{--sheetH:calc(168px + var(--sb))}body[data-s=half]{--sheetH:46dvh}body[data-s=full]{--sheetH:86dvh}
+button{touch-action:manipulation}
+.viewer{position:fixed;left:0;right:0;top:0;bottom:calc(var(--sheetH) - 18px);overflow:hidden;background:linear-gradient(#b9c7d3 0%,#dfe5ea 55%,#ece9e3 100%);transition:bottom .25s}
+.viewer.photo{background:#111}
+#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+.viewer.photo #photo{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.top{position:absolute;top:calc(var(--st) + 10px);left:10px;right:10px;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.92);color:#1b1d1f;border-radius:12px;padding:6px 12px 6px 6px;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--red);display:grid;place-items:center;color:#fff;font-weight:700}
+.pill{font:700 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:rgba(255,255,255,.92);color:#1b1d1f;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+.rail{position:absolute;left:0;right:0;bottom:28px;display:flex;gap:8px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.ib{flex:none;width:66px;min-height:62px;border-radius:16px;border:0;background:rgba(255,255,255,.94);color:#1b1d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 13px/1.1 Archivo,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;padding:6px 2px}
+.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.red{background:var(--red);color:#fff;width:84px}
+.ib[hidden]{display:none}
+.ib:focus-visible,.pill:focus-visible,.chip:focus-visible,#send:focus-visible,#txt:focus-visible,.grab:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+body.ph #bWall,body.ph #bAR,body.ph #bCam,body.ph #bPick{display:none}
+.hint{position:absolute;top:calc(var(--st) + 64px);left:10px;right:10px;font-size:14px;color:#fff;background:rgba(0,0,0,.6);padding:8px 12px;border-radius:12px;display:none}
+.viewer.photo .hint{display:block}
+.sliders{position:absolute;left:10px;right:10px;bottom:104px;display:none;gap:14px;align-items:center;background:rgba(255,255,255,.94);border-radius:14px;padding:8px 14px;color:#1b1d1f;font-size:14px}
+.viewer.photo .sliders{display:flex}
+.sliders label{flex:1;display:flex;flex-direction:column;gap:2px}
+.sliders input{width:100%;height:32px;accent-color:var(--red)}
+.sheet{position:fixed;left:0;right:0;bottom:0;height:var(--sheetH);background:var(--panel);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;transition:height .25s;padding-bottom:var(--sb);z-index:4}
+.grab{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 16px 8px;border:0;background:none;width:100%;color:var(--mute);cursor:grab;touch-action:none;font:inherit}
+.grab i{width:44px;height:5px;border-radius:3px;background:var(--line)}
+#ficha{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#log{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 10px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.msg{max-width:88%;padding:10px 13px;border-radius:16px;white-space:pre-line;font-size:15px}
+.msg.bot{background:var(--bot);border-bottom-left-radius:4px;align-self:flex-start}
+.msg.user{background:var(--red);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+#chips{display:flex;gap:8px;padding:2px 14px 8px;overflow-x:auto;scrollbar-width:none;flex:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font:500 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.chip:active{border-color:var(--red);color:var(--red)}
+form{display:flex;gap:8px;padding:6px 14px 10px;flex:none}
+#txt{flex:1;font:16px Archivo,sans-serif;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:24px;background:var(--bg);color:var(--ink)}
+#send{width:48px;min-height:48px;border:0;border-radius:24px;background:var(--red);color:#fff;cursor:pointer;display:grid;place-items:center}
+#send svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;place-items:end center;z-index:9;padding:0}
+.modal.on{display:grid}
+.card{background:var(--panel);color:var(--ink);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + var(--sb));width:100%;max-width:640px;max-height:92dvh;overflow:auto}
+.card h2{font-size:20px;margin:0 0 8px}
+.card img{max-width:100%;max-height:62dvh;display:block;border-radius:10px;margin:auto}
+.card p{margin:10px 0}.card ul{margin:0 0 10px;padding-left:20px}.card li{margin:3px 0}
+.card .row{display:flex;gap:8px;flex-wrap:wrap}
+.card .btn{flex:1;font:700 15px Archivo,sans-serif;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.card .btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.src{font-size:13px;color:var(--mute)}
+.err{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#1b1d1f}
+@media(min-width:900px){
+.viewer{right:400px;bottom:0}
+.sheet{top:0;left:auto;width:400px;height:auto;border-radius:0;box-shadow:none;border-left:1px solid var(--line)}
+.grab i{display:none}.grab{cursor:default}#chips{flex-wrap:wrap}
+.modal{place-items:center;padding:16px}.card{border-radius:16px}
+.sliders{left:auto;width:360px}
+}
+@media(prefers-reduced-motion:reduce){.viewer,.sheet{transition:none}}
+</style>
+</head>
+<body data-s="half">
+<section class="viewer" id="viewer">
+<img id="photo" alt="">
+<canvas id="cv"></canvas>
+<div class="top"><div class="brand"><div class="logo">D</div>Darriero</div><button class="pill" id="bFicha" type="button">Ficha</button></div>
+<div class="hint" id="hint">Un dedo: mover la puerta · pellizcar: agrandar o achicar · dos dedos girando: orientarla</div>
+<div class="err" id="err"><p>No se ha podido cargar el visor 3D. Revisa la conexión y recarga la página.</p></div>
+<div class="sliders"><label>Giro <input type="range" id="sRot" min="-60" max="60" value="0"></label><label>Tamaño <input type="range" id="sSize" min="20" max="300" value="100"></label></div>
+<div class="rail">
+<button class="ib red" id="bOpen" type="button"><svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13"/><path d="M8 21v-8h8v8"/><path d="M12 9v3m-2-1 2-2 2 2"/></svg><span>Abrir</span></button>
+<button class="ib" id="bCam" type="button"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Foto</span></button>
+<button class="ib" id="bPick" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg><span>Galería</span></button>
+<button class="ib" id="bAR" type="button"><svg viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span>AR</span></button>
+<button class="ib" id="bWall" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M3 14h18M9 4v5m6 0v5m-6 0v6"/></svg><span>Fachada</span></button>
+<button class="ib" id="bShot" type="button"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><circle cx="12" cy="12" r="3"/></svg><span>Captura</span></button>
+<button class="ib" id="bExit" type="button" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Salir</span></button>
+</div>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fPick" accept="image/*" hidden>
+</section>
+<aside class="sheet" id="sheet">
+<button class="grab" id="grab" type="button" aria-label="Subir o bajar el chat"><i></i><span id="ficha"></span></button>
+<div id="log" aria-live="polite"></div>
+<div id="chips"></div>
+<form id="form"><input id="txt" autocomplete="off" enterkeyhint="send" placeholder="Ej.: seccional 3x2,5 RAL 7016"><button id="send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+</aside>
+<div class="modal" id="modal"><div class="card"><div id="mBody"></div><div class="row"><button class="btn red" id="mClose" type="button">Cerrar</button></div></div></div>
+<div class="modal" id="fmodal"><div class="card"><h2>Ficha de la puerta</h2><ul id="fichaFull"></ul><p class="src">Opciones según catálogos de Hörmann, Novoferm, Angel Mir y la tarifa VDS 2022. Los colores en pantalla son orientativos: confírmalos con la carta RAL física.</p><div class="row"><button class="btn red" id="bCopy" type="button">Copiar ficha</button><button class="btn" id="fClose" type="button">Cerrar</button></div></div></div>
+<script>
+{const b=document.body,g=document.getElementById('grab'),order=['peek','half','full'];let y0=null,moved=false;
+window.setSheet=s=>{b.dataset.s=s};if(innerHeight<560)setSheet('peek');
+g.addEventListener('pointerdown',e=>{y0=e.clientY;moved=false;try{g.setPointerCapture(e.pointerId)}catch(_){}});
+g.addEventListener('pointermove',e=>{if(y0!=null&&Math.abs(e.clientY-y0)>8)moved=true});
+g.addEventListener('pointerup',e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;let i=order.indexOf(b.dataset.s);
+if(!moved)i=i===2?1:i+1;else if(dy<-30)i=Math.min(2,i+1);else if(dy>30)i=Math.max(0,i-1);setSheet(order[i])});
+document.getElementById('txt').addEventListener('focus',()=>{if(b.dataset.s==='peek')setSheet('half')});
+document.getElementById('bFicha').onclick=()=>document.getElementById('fmodal').classList.add('on');
+document.getElementById('fClose').onclick=()=>document.getElementById('fmodal').classList.remove('on');
+for(const m of document.querySelectorAll('.modal'))m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')});}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/exporters/GLTFExporter.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+if(!window.THREE){$('#err').style.display='grid'}else{
+
+/* ---------- Catálogo (según Hörmann, Novoferm, Angel Mir) ---------- */
+const RAL={'1013':['Blanco perla','#EAE6CA'],'1015':['Marfil claro','#E6D690'],'1019':['Beige grisáceo','#A4957D'],'3000':['Rojo vivo','#AF2B1E'],'3005':['Rojo vino','#5E2129'],'5008':['Gris azulado','#2B3A44'],'5010':['Azul genciana','#0E294B'],'5011':['Azul acero','#232C3F'],'6005':['Verde musgo','#2F4538'],'6009':['Verde abeto','#31372B'],'6021':['Verde pálido','#89AC76'],'7006':['Gris beige','#6D6552'],'7011':['Gris hierro','#434B4D'],'7012':['Gris basalto','#4E5754'],'7015':['Gris pizarra','#434750'],'7016':['Gris antracita','#293133'],'7021':['Gris negruzco','#23282B'],'7022':['Gris sombra','#332F2C'],'7024':['Gris grafito','#474A51'],'7030':['Gris piedra','#8B8C7A'],'7035':['Gris luminoso','#D7D7D7'],'7037':['Gris polvo','#7D7F7D'],'7039':['Gris cuarzo','#6C6960'],'7040':['Gris ventana','#9DA1AA'],'7047':['Telegris 4','#D0D0D0'],'8003':['Marrón arcilla','#734222'],'8011':['Marrón nuez','#5B3A29'],'8014':['Marrón sepia','#382C1E'],'8017':['Marrón chocolate','#45322E'],'8019':['Marrón grisáceo','#403A3A'],'9001':['Blanco crema','#FDF4E3'],'9002':['Blanco grisáceo','#E7EBDA'],'9003':['Blanco señales','#F4F4F4'],'9004':['Negro señales','#282828'],'9005':['Negro intenso','#0A0A0A'],'9006':['Aluminio blanco','#A5A5A5'],'9007':['Aluminio gris','#8F8F8F'],'9010':['Blanco puro','#F7F7F0'],'9011':['Negro grafito','#1C1C1C'],'9016':['Blanco tráfico','#F1F0EA']};
+const METAL=new Set(['9006','9007']);
+// acabados especiales: [nombre, base, oscuro, tipo de dibujo]
+const SP={roble:['Imitación roble','#a8743f','#6f4520','wood'],dorado:['Roble dorado (tipo Golden Oak)','#bb8641','#83541f','wood'],nogal:['Imitación nogal','#5e3b22','#2f1c0f','wood'],
+corten:['Acero corten','#8a4a24','#5a2a12','mottle'],oxgris:['Oxirón gris','#44474b','#2c2e31','mottle'],oxverde:['Oxirón verde','#3a473d','#242c26','mottle']};
+const NAMES={blanco:'9016','blanco puro':'9010',crema:'9001',marfil:'1015',negro:'9005','gris antracita':'7016',antracita:'7016','gris oscuro':'7016','gris claro':'7035',gris:'7035',grafito:'7024','gris azulado':'5008','gris beige':'7006',plata:'9006',aluminio:'9006',plateado:'9006',marron:'8017','marron chocolate':'8017',chocolate:'8017',verde:'6009','verde musgo':'6005',azul:'5010',rojo:'3000',granate:'3005',burdeos:'3005',beige:'1019'};
+const SEC={medio:'acanalado medio (M)',ancho:'acanalado ancho (L)',estrecho:'acanalado estrecho (S)',liso:'liso',micro:'microline',cuarterones:'cuarterones'};
+const CAN={lamaH:'lama horizontal',lamaV:'lama vertical',librillo:'librillo (lama inclinada ventilada)',barrotes:'barrotes estrechos',barrotesA:'barrotes anchos',lisa:'chapa lisa',perforada:'chapa perforada',sandwich:'panel sándwich'};
+const SUP={veta:'veteado madera (tipo Woodgrain)',sedoso:'liso sedoso (tipo Silkgrain)',mate:'liso mate (tipo Plaingrain)'};
+const TIPO={seccional:'Seccional',basculante:'Basculante',batiente:'Batiente',corredera:'Corredera'};
+const BAS={medio:'acanalado horizontal',vert:'acanalado vertical',cuarterones:'cuarterones',liso:'chapa lisa'};
+const DEF={tipo:'seccional',W:3,H:2.5,acabado:'medio',sup:'veta',lamaA:.1,color:{ral:'9016'},hojas:2,paso:'no',pasoPos:'izquierda',ventanas:false,vtipo:'mirillas',ventanasN:0,rendija:false,motor:false,cuadro:false,modelo:'',trans:'cadena'};
+const cfg=JSON.parse(JSON.stringify(DEF));
+const done={};
+const isPan=()=>cfg.tipo==='seccional'||cfg.tipo==='basculante',ACN=()=>cfg.tipo==='seccional'?SEC:cfg.tipo==='basculante'?BAS:CAN;
+const isSec=()=>cfg.tipo==='seccional',isLama=()=>cfg.acabado==='lamaH'||cfg.acabado==='lamaV';
+
+/* ---------- Render ---------- */
+THREE.ColorManagement.legacyMode=false;
+const viewer=$('#viewer'),cv=$('#cv');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+const COARSE=matchMedia('(pointer:coarse)').matches;renderer.setPixelRatio(Math.min(devicePixelRatio,COARSE?1.75:2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.NoToneMapping;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.xr.enabled=true;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,0.05,200);
+const controls=new THREE.OrbitControls(camera,cv);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.495;controls.minDistance=1.5;controls.maxDistance=30;
+
+{const s=new THREE.Scene();const bm=c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide});
+s.add(new THREE.Mesh(new THREE.BoxGeometry(10,6,10),bm(new THREE.Color(.42,.43,.45))));
+const sky=new THREE.Mesh(new THREE.PlaneGeometry(10,10),bm(new THREE.Color(1.6,1.7,1.9)));sky.position.y=2.95;sky.rotation.x=Math.PI/2;s.add(sky);
+const sn=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2),bm(new THREE.Color(7,6.6,6)));sn.position.set(-3,2,4.9);s.add(sn);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(10,10),bm(new THREE.Color(.22,.2,.18)));fl.position.y=-2.95;fl.rotation.x=Math.PI/2;s.add(fl);
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(s,0.03).texture}
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8478,0.38));
+const sun=new THREE.DirectionalLight(0xfff4e6,1.05);sun.position.set(-4,8,7);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:0.5,far:40});sun.shadow.mapSize.set(COARSE?1024:2048,COARSE?1024:2048);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
+scene.add(sun,sun.target);
+
+/* ---------- Texturas generadas ---------- */
+function vnoise(g){const a=new Float32Array(g*g).map(()=>Math.random());const s=t=>t*t*(3-2*t);
+return(u,v)=>{const x=((u%1)+1)%1*g,y=((v%1)+1)%1*g,x0=Math.floor(x)%g,y0=Math.floor(y)%g,x1=(x0+1)%g,y1=(y0+1)%g,fx=s(x-Math.floor(x)),fy=s(y-Math.floor(y));
+const a00=a[y0*g+x0],a10=a[y0*g+x1],a01=a[y1*g+x0],a11=a[y1*g+x1];return a00+(a10-a00)*fx+(a01-a00)*fy+(a00-a10-a01+a11)*fx*fy}}
+function normalTex(W,H,hf,str){const h=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)h[y*W+x]=hf(x/W,1-y/H);
+const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d'),im=ctx.createImageData(W,H);
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=h[y*W+(x+1)%W]-h[y*W+(x-1+W)%W],dy=h[((y+1)%H)*W+x]-h[((y-1+H)%H)*W+x];
+const nx=-dx*str,ny=dy*str,l=Math.hypot(nx,ny,1),i=(y*W+x)*4;im.data[i]=(nx/l*.5+.5)*255;im.data[i+1]=(ny/l*.5+.5)*255;im.data[i+2]=(1/l*.5+.5)*255;im.data[i+3]=255}
+ctx.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const peel=vnoise(48),grain=vnoise(32);
+const edge=v=>sm(0,.035,v)*sm(0,.035,1-v);
+const gr=(v,c,w)=>Math.max(0,1-Math.abs(v-c)/w);
+const PROF={flat:()=>0,liso:(u,v)=>edge(v)*.6,
+estrecho:(u,v)=>edge(v)*.6-(gr(v,.25,.016)+gr(v,.5,.016)+gr(v,.75,.016))*.4,
+medio:(u,v)=>edge(v)*.6-(gr(v,1/3,.022)+gr(v,2/3,.022))*.45,
+ancho:(u,v)=>edge(v)*.6-gr(v,.5,.032)*.55,
+micro:(u,v)=>edge(v)*.6+Math.sin(v*Math.PI*2*36)*.05,
+cuarterones:(u,v)=>edge(v)*.6+sm(0,.06,Math.min(u-.08,.92-u,v-.15,.85-v))*.35,
+vert:(u,v)=>-gr(u,.5,.09)*.5};
+const SURF={veta:(u,v)=>grain(u*2,v*6)*.09+peel(u*3,v*5)*.02,sedoso:(u,v)=>peel(u*4,v*4)*.008,mate:(u,v)=>peel(u*5,v*9)*.03};
+const NORM={};
+function getN(p,s){const k=p+'|'+s;return NORM[k]||(NORM[k]=normalTex(256,512,(u,v)=>PROF[p](u,v)+SURF[s](u,v),8))}
+const stuccoN=normalTex(256,256,(u,v)=>peel(u*3,v*3)*.5+peel(u*5,v*5)*.25,3);
+const concreteN=normalTex(256,256,(u,v)=>peel(u*2,v*2)*.3+peel(u*5,v*5)*.2,2.5);
+const perfA=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,64,64);x.fillStyle='#000';x.beginPath();x.arc(32,32,15,0,7);x.fill();
+const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+const SPT={};
+function spTex(k){if(SPT[k])return SPT[k];const[,base,dark,kind]=SP[k];const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+x.fillStyle=base;x.fillRect(0,0,1024,512);
+if(kind==='wood'){for(let i=0;i<260;i++){const y=Math.random()*512,f=Math.random()*.01,ph=Math.random()*6;x.strokeStyle=dark;x.globalAlpha=Math.random()*.28+.05;x.lineWidth=Math.random()*2.6+.4;x.beginPath();
+for(let u=0;u<=1024;u+=16){const yy=y+Math.sin(u*f+ph)*6;u?x.lineTo(u,yy):x.moveTo(u,yy)}x.stroke()}}
+else{const n1=vnoise(24),n2=vnoise(96);const im=x.getImageData(0,0,1024,512),b=new THREE.Color(base),d=new THREE.Color(dark);
+for(let y=0;y<512;y++)for(let X=0;X<1024;X++){const t=Math.min(1,Math.max(0,n1(X/1024,y/512)*.8+n2(X/1024,y/512)*.5-.25)),i=(y*1024+X)*4;
+im.data[i]=(b.r+(d.r-b.r)*t)*255;im.data[i+1]=(b.g+(d.g-b.g)*t)*255;im.data[i+2]=(b.b+(d.b-b.b)*t)*255}x.putImageData(im,0,0)}
+x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return SPT[k]=t}
+
+/* ---------- Materiales ---------- */
+let cache={};
+const colKey=()=>cfg.color.sp||cfg.color.ral;
+function finish(prof,surf,rx,ry){const key=[prof,surf,rx.toFixed(2),ry.toFixed(2),colKey()].join('|');if(cache[key])return cache[key];
+const m=new THREE.MeshPhysicalMaterial({roughness:.45,metalness:0,clearcoat:.2,clearcoatRoughness:.35,envMapIntensity:.7});
+if(surf==='sedoso'){m.roughness=.3;m.clearcoat=.5}else if(surf==='mate'){m.roughness=.68;m.clearcoat=0}
+if(cfg.color.sp){const k=cfg.color.sp,t=spTex(k).clone();t.needsUpdate=true;t.repeat.set(Math.max(1,rx/1.6),Math.max(1,ry/2));m.map=t;
+if(SP[k][3]==='wood'){m.roughness=.55;m.clearcoat=.15}else if(k==='corten'){m.roughness=.88;m.clearcoat=0;m.metalness=.15}else{m.roughness=.62;m.metalness=.35;m.clearcoat=.1}}
+else{m.color.set(RAL[cfg.color.ral][1]);if(METAL.has(cfg.color.ral)){m.metalness=.6;m.roughness=Math.min(m.roughness,.38)}}
+const t=getN(prof,surf).clone();t.needsUpdate=true;t.repeat.set(rx,ry);m.normalMap=t;
+return cache[key]=m}
+const panSurf=()=>isSec()?cfg.sup:'mate',plain=()=>finish('flat',panSurf(),1,1);
+const std=(c,r,me,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:me},o));
+const M={dark:std(0x151515,.8,0),black:std(0x1c1c1c,.5,.2),chrome:std(0xd4d4d4,.22,1),steel:std(0x8a8d90,.45,.8),
+glass:new THREE.MeshPhysicalMaterial({color:0x1d2a33,roughness:.04,metalness:.1,clearcoat:1,envMapIntensity:1.5}),
+interior:std(0x3b3936,1,0,{side:THREE.BackSide}),stone:std(0x8f8a82,.9,0),motor:std(0x3c3f43,.45,.15),shell:std(0xf2f2ef,.3,0,{}),alu:std(0xc6cacd,.3,.75),hood:std(0xbfc2c4,.45,.05),galv:std(0xa9adb0,.4,.85),rubber:std(0x111111,.9,0),spring:std(0x1e1f21,.35,.7),cone:std(0xc9a227,.45,.2),cuadro:std(0xdcdcd8,.5,0),lid:std(0xc9cac6,.4,0),chain:std(0x2b2b2b,.4,.8),nylon:std(0xe8e6df,.6,0)};
+const UP=new THREE.Vector3(0,1,0);
+function orient(o,P,Q,start,len){const v=new THREE.Vector3().subVectors(Q,P),L=v.length();v.normalize();const l=len==null?L-start:len;o.scale.y=l;o.position.copy(P).addScaledVector(v,start+l/2);o.quaternion.setFromUnitVectors(UP,v);return L}
+function flasher(p,x,y,z){box(.1,.04,.1,M.black,x,y+.02,z,p);const m=new THREE.MeshStandardMaterial({color:0xff9a1a,emissive:0xff7a00,emissiveIntensity:0,roughness:.3});const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,.09,16),m);c.position.set(x,y+.085,z);p.add(c);const l=new THREE.PointLight(0xff8a00,0,3,2);l.position.set(x,y+.12,z);p.add(l);
+anim.tick=(dt,mov,time)=>{const on=mov&&time%.8<.45;m.emissiveIntensity=on?2.2:0;l.intensity=on?1.6:0}}
+const stucco=std(0xe4ddd0,.95,0);stucco.normalMap=stuccoN;
+const concrete=std(0xa3a097,.92,0);concrete.normalMap=concreteN;
+
+function box(w,h,d,m,x,y,z,p,uv){const g=new THREE.BoxGeometry(w,h,d);if(uv){const a=g.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)*w*uv,a.getY(i)*h*uv)}
+const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;if(p)p.add(o);return o}
+function cyl(r,h,m,x,y,z,p,rx){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;o.castShadow=true;p.add(o);return o}
+function handle(p,x,y,z,dir){const hm=['9005','7016','7021','9011','9004'].includes(cfg.color.ral)?M.chrome:M.black;
+box(.035,.19,.012,hm,x,y,z,p);box(.13,.02,.022,hm,x+dir*.055,y+.05,z+.03,p);box(.02,.02,.04,hm,x,y+.05,z+.015,p);box(.018,.018,.01,M.dark,x,y-.05,z+.008,p)}
+
+/* ---------- Construcción ---------- */
+const world=new THREE.Group();scene.add(world);
+const doorRoot=new THREE.Group();scene.add(doorRoot);
+let content,anim={apply(){},tick(){}};
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),concrete);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
+{const a=ground.geometry.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)*40,a.getY(i)*40)}
+scene.add(ground);
+const catcher=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:.33}));catcher.rotation.x=-Math.PI/2;catcher.receiveShadow=true;catcher.visible=false;doorRoot.add(catcher);
+const ZD=-.34;
+
+function wicket(leafW){const w=.9,h=Math.min(2.05,cfg.H-.22),m=.2;let c=0;
+if(cfg.pasoPos==='izquierda')c=-leafW/2+m+w/2;else if(cfg.pasoPos==='derecha')c=leafW/2-m-w/2;return{x0:c-w/2,x1:c+w/2,h,c}}
+
+function ceilingMotor(g,H,len,yR){const yr=yR||H+.28,z0=-.18,z1=z0-len,mot=new THREE.Group();g.add(mot);
+box(.045,.035,len,M.steel,0,yr,(z0+z1)/2,mot);box(.12,.1,.05,M.steel,0,yr-.06,-.05,mot);box(.04,.05,.14,M.steel,0,yr,-.1,mot);
+for(const zz of[z0-len*.45,z1+.05]){box(.02,.34,.02,M.steel,-.04,yr+.19,zz,mot);box(.02,.34,.02,M.steel,.04,yr+.19,zz,mot)}
+const head=new THREE.Group();head.position.set(0,yr-.02,z1-.17);mot.add(head);
+{const sh=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),M.shell);sh.scale.set(.17,.075,.21);sh.castShadow=true;head.add(sh);const tp=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),M.alu);tp.scale.set(.15,.05,.17);tp.position.y=.02;head.add(tp);box(.2,.035,.02,M.black,0,0,.2,head)}
+const lens=new THREE.MeshStandardMaterial({color:0xefece4,emissive:0xfff1d6,emissiveIntensity:0,roughness:.35});box(.24,.02,.28,lens,0,-.072,.01,head);
+const led=new THREE.MeshStandardMaterial({color:0x113311,emissive:0x22ff55,emissiveIntensity:.8});box(.012,.006,.012,led,-.1,-.07,.17,head);
+const pl=new THREE.PointLight(0xfff0d6,0,7,1.6);pl.position.set(0,-.2,0);head.add(pl);
+const belt=cfg.trans==='correa'&&H<=2.5,L2=2*len,N=Math.floor(L2/(belt?.018:.025)),links=new THREE.InstancedMesh(belt?new THREE.BoxGeometry(.014,.003,.019):new THREE.BoxGeometry(.012,.008,.02),belt?M.rubber:M.chain,N);links.castShadow=true;mot.add(links);
+const car=box(.075,.05,.13,M.black,0,yr-.045,z0,mot),arm=box(.03,1,.012,M.steel,0,0,0,mot),dm=new THREE.Object3D();
+let lt=0;anim.tick=(dt,mov)=>{lt=mov?4:Math.max(0,lt-dt);const k=Math.min(1,lt/.6);lens.emissiveIntensity=1.6*k;pl.intensity=1.5*k;led.emissiveIntensity=mov?2:.8};
+return(tr,Q)=>{for(let i=0;i<N;i++){const s=((i*L2/N-tr)%L2+L2)%L2;if(s<len)dm.position.set(0,yr+.015,z0-s);else dm.position.set(0,yr-.015,z1+(s-len));dm.updateMatrix();links.setMatrixAt(i,dm.matrix)}
+links.instanceMatrix.needsUpdate=true;car.position.z=z0-tr;orient(arm,new THREE.Vector3(0,yr-.06,z0-tr),Q,0)}}
+function cuadro(g){const cor=cfg.tipo==='corredera',side=!cor&&cfg.paso==='lat'&&cfg.pasoPos==='derecha'?-1:1,x=side*(cfg.W/2+(cor?.3:.4)),c=new THREE.Group();c.userData.mech=true;c.position.set(x,1.45,-.01);g.add(c);
+box(.24,.32,.1,M.cuadro,0,0,0,c);box(.22,.3,.012,M.lid,0,0,-.054,c);box(.15,.012,.004,M.dark,0,.1,-.062,c);
+const led=new THREE.MeshStandardMaterial({color:0x330000,emissive:0xff2a1a,emissiveIntensity:.5});box(.014,.014,.006,led,.07,-.11,-.062,c);
+const up=cfg.tipo==='seccional'||cfg.tipo==='basculante';if(up)box(.025,cfg.H+.45-1.61,.025,M.lid,0,(cfg.H+.45-1.61)/2+.16,.02,c);else box(.025,1.29,.025,M.lid,0,-.16-.645,.02,c);
+const prev=anim.tick;anim.tick=(dt,m,t)=>{prev(dt,m,t);led.emissiveIntensity=m?(t%.5<.25?2.6:.2):.5}}
+function buildBasculante(g){
+const W=cfg.W,H=cfg.H,L=H-.02,b=.35*L,rho=.36*L,fm=plain(),d=.04,sF=b+rho-Math.sqrt(rho*rho-b*b);
+box(.07,H+.07,.1,fm,-W/2-.035,(H+.07)/2,-.02,g);box(.07,H+.07,.1,fm,W/2+.035,(H+.07)/2,-.02,g);box(W+.14,.07,.1,fm,0,H+.035,-.02,g);
+const mg=new THREE.Group();mg.userData.mech=true;g.add(mg);for(const sx of[-1,1]){box(.04,.06,sF+.3,M.steel,sx*(W/2-.02),H-.03,-(sF+.3)/2,mg);box(.04,.04,rho,M.steel,sx*(W/2+.01),H-b,-rho/2,mg);box(.06,.1,.06,M.steel,sx*(W/2+.01),H-b,-rho,mg)}
+const lg=new THREE.Group();g.add(lg);const k=cfg.acabado;
+const rx=k==='cuarterones'?Math.max(2,Math.round(W/.62)):k==='vert'?Math.max(4,Math.round(W/.15)):W,ry=k==='vert'?1:Math.max(1,Math.round(L/.5));
+box(W-.02,L,d,finish(k==='liso'?'flat':k,'mate',rx,ry),0,-L/2,0,lg);
+box(W-.02,.03,d+.006,fm,0,-.015,0,lg);box(W-.02,.03,d+.006,fm,0,-L+.015,0,lg);
+for(const sx of[-1,1])cyl(.03,.03,M.steel,sx*(W/2-.03),-.02,0,lg,0).rotation.z=Math.PI/2;
+const wk=cfg.paso==='inc'?wicket(W):null;
+if(wk){for(const x of[wk.x0,wk.x1]){box(.04,wk.h,d+.01,fm,x,-L+wk.h/2,0,lg);box(.005,wk.h,d+.014,M.dark,x,-L+wk.h/2,0,lg)}
+box(wk.x1-wk.x0+.04,.04,d+.01,fm,wk.c,-L+wk.h,0,lg);const right=cfg.pasoPos==='derecha';handle(lg,right?wk.x0+.09:wk.x1-.09,-L+1,d/2+.006,right?1:-1)}
+else box(.2,.03,.04,M.black,0,-L+1,d/2+.02,lg);
+if(cfg.ventanas){const n=cfg.ventanasN||Math.max(2,Math.round(W/.75)),ww=Math.min(.5,W/n*.55),wh=.3;for(let j=0;j<n;j++){const x=-W/2+W/n*(j+.5);box(ww+.05,wh+.05,d+.012,M.black,x,-.35,0,lg);box(ww,wh,d+.016,M.glass,x,-.35,0,lg)}}
+if(cfg.rendija){const n=Math.max(2,Math.round(W/1.1));for(let j=0;j<n;j++){const x=-W/2+W/n*(j+.5);if(wk&&x>wk.x0-.25&&x<wk.x1+.25)continue;box(.38,.12,d+.01,M.black,x,-L+.25,0,lg);for(let q=-1;q<=1;q++)box(.35,.012,d+.02,fm,x,-L+.25+q*.035,0,lg)}}
+const arms=[-1,1].map(sx=>({sx,P:new THREE.Vector3(sx*(W/2-.05),H-b,-rho),m:box(.04,1,.02,M.steel,0,0,0,mg)}));
+const geo=t=>{const f=t*Math.PI/2,sv=b*Math.sin(f)+rho-Math.sqrt(rho*rho-(b*(1-Math.cos(f)))**2);return{f,sv}};
+const leafApply=t=>{const{f,sv}=geo(t);lg.position.set(0,H,-sv);lg.rotation.x=-f;for(const a of arms)orient(a.m,a.P,new THREE.Vector3(a.sx*(W/2-.05),H-b*Math.cos(f),-sv+b*Math.sin(f)),0)};
+anim.apply=leafApply;
+if(cfg.motor){const cm=ceilingMotor(mg,H,sF+.6);box(.06,.05,.04,M.steel,0,-.08,-d/2-.02,lg);
+anim.apply=t=>{leafApply(t);const{f,sv}=geo(t);cm(sv,new THREE.Vector3(0,H-.08*Math.cos(f)-.04*Math.sin(f),-sv+.08*Math.sin(f)-.04*Math.cos(f)))}}
+return{x0:-W/2-.07,x1:W/2+.07,h:H+.07}}
+class Helix extends THREE.Curve{constructor(r,len,turns){super();this.r=r;this.len=len;this.turns=turns}getPoint(t,o=new THREE.Vector3()){const a=t*this.turns*Math.PI*2;return o.set(t*this.len,Math.cos(a)*this.r,Math.sin(a)*this.r)}}
+function trackSeg(g,P,Q,sx){const t=new THREE.Group();g.add(t);box(.003,1,.075,M.galv,sx*.022,0,0,t);box(.045,1,.003,M.galv,0,0,.037,t);box(.045,1,.003,M.galv,0,0,-.037,t);orient(t,P,Q,0)}
+function buildSeccional(g){
+const W=cfg.W,H=cfg.H,n=Math.max(4,Math.round(H/.5)),ph=H/n,gap=.004,d=.042,fm=plain(),R=.28,yh=H+R,arc=Math.PI*R/2,trMax=H+arc;
+// marco exterior (tapajuntas)
+box(.07,H+.07,.04,fm,-W/2-.035,(H+.07)/2,.05,g);box(.07,H+.07,.04,fm,W/2+.035,(H+.07)/2,.05,g);box(W+.14,.07,.04,fm,0,H+.035,.05,g);
+// recorrido de las guías: vertical, curva y horizontal bajo el techo
+const tp=s=>{if(s<=H)return[s,0];if(s<=H+arc){const a=(s-H)/R;return[H+R*Math.sin(a),-(R-R*Math.cos(a))]}return[yh,-R-(s-H-arc)]};
+const tEnd=H+arc+H+.25;
+const mg=new THREE.Group();mg.userData.mech=true;g.add(mg);for(const sx of[-1,1]){const x=sx*(W/2+.03),V=(y,z)=>new THREE.Vector3(x,y,z);
+trackSeg(mg,V(0,0),V(H,0),sx);for(let k=0;k<8;k++){const a=tp(H+arc*k/8),b=tp(H+arc*(k+1)/8);trackSeg(mg,V(a[0],a[1]),V(b[0],b[1]),sx)}
+const e=tp(tEnd);trackSeg(mg,V(yh,-R),V(e[0],e[1]),sx);
+box(.05,.04,.04,M.galv,sx*(W/2+.07),H*.3,0,mg);box(.05,.04,.04,M.galv,sx*(W/2+.07),H*.75,0,mg);
+for(const z of[-R-H*.45,e[1]+.05])box(.03,H+.57-yh,.03,M.galv,x,yh+(H+.57-yh)/2,z,mg)}
+box(W+.12,.035,.035,M.galv,0,yh,tp(tEnd)[1]+.03,mg);
+const rx=cfg.acabado==='cuarterones'?Math.max(2,Math.round(W/.62)):W,pm=finish(cfg.acabado,cfg.sup,rx,1);
+const wk=cfg.paso==='inc'?wicket(W):null;const panels=[];const nh=Math.max(0,Math.round(W/.9)-1);
+const roller=(p,y)=>{const r=new THREE.Group();r.userData.mech=true;p.add(r);for(const sx of[-1,1]){box(.06,.012,.012,M.galv,sx*(W/2-.01),y,0,r);cyl(.024,.016,M.nylon,sx*(W/2+.03),y,0,r).rotation.z=Math.PI/2}};
+for(let i=0;i<n;i++){const p=new THREE.Group();const yc=ph*(i+.5);p.userData.yc=yc;p.position.y=yc;g.add(p);panels.push(p);
+const glazed=i===n-1&&cfg.ventanas&&cfg.vtipo==='panel';
+if(glazed){const k=Math.max(2,Math.round(W/.6));box(W,.06,d,fm,0,ph/2-.03-gap/2,0,p);box(W,.06,d,fm,0,-ph/2+.03+gap/2,0,p);
+for(let j=0;j<=k;j++)box(.06,ph-.12,d,fm,-W/2+.03+(W-.06)/k*j,0,0,p);box(W-.06,ph-.12,.012,M.glass,0,0,0,p)}
+else box(W,ph-gap,d,pm,0,0,0,p);
+// bisagras entre paneles y rodillos laterales
+roller(p,-ph/2+.03);if(i===n-1)roller(p,ph/2-.05);
+if(i>0){for(const sx of[-1,1])box(.06,.09,.008,M.galv,sx*(W/2-.05),-ph/2,-d/2-.005,p);for(let j=1;j<=nh;j++)box(.05,.08,.008,M.galv,-W/2+W/(nh+1)*j,-ph/2,-d/2-.005,p)}
+if(i===0)for(const sx of[-1,1])box(.05,.12,.02,M.galv,sx*(W/2-.04),-ph/2+.07,-d/2-.012,p);
+const y0=ph*i,y1=ph*(i+1);
+if(wk&&y0<wk.h){const top=Math.min(y1-gap/2,wk.h),hh=top-y0,cy=(y0+top)/2-yc;
+for(const x of[wk.x0,wk.x1]){box(.04,hh,d+.008,fm,x,cy,0,p);box(.005,hh,d+.012,M.dark,x,cy,0,p)}
+if(wk.h<=y1){box(wk.x1-wk.x0+.04,.04,d+.008,fm,wk.c,wk.h-yc,0,p);box(wk.x1-wk.x0,.005,d+.012,M.dark,wk.c,wk.h-yc,0,p)}
+if(y0<=1.05&&1.05<y1){const right=cfg.pasoPos==='derecha';handle(p,right?wk.x0+.09:wk.x1-.09,1.0-yc,d/2+.006,right?1:-1)}
+if(i===0)box(wk.x1-wk.x0,.018,.07,M.steel,wk.c,-yc+.009,.01,p)}
+if(i===n-1&&cfg.ventanas&&cfg.vtipo==='mirillas'){const k=cfg.ventanasN||Math.max(2,Math.round(W/.75)),ww=Math.min(.62,W/k*.62),wh=ph*.46;
+for(let j=0;j<k;j++){const x=-W/2+W/k*(j+.5);box(ww+.05,wh+.05,d+.012,M.black,x,0,0,p);box(ww,wh,d+.016,M.glass,x,0,0,p)}}
+if(i===0&&cfg.rendija){const k=Math.max(2,Math.round(W/1.1));for(let j=0;j<k;j++){const x=-W/2+W/k*(j+.5);if(wk&&x>wk.x0-.25&&x<wk.x1+.25)continue;
+box(.38,.12,d+.01,M.black,x,-ph*.12,0,p);for(let q=-1;q<=1;q++)box(.35,.012,d+.02,fm,x,-ph*.12+q*.035,0,p)}}
+if(i===0&&!wk)box(.14,.025,.03,M.black,0,-ph/2+.12,d/2+.012,p)}
+// eje superior con muelles de torsión, tambores y cables
+const sy=H+.36,sz=-.08,tl=W+.2,area=W*H,wire=Math.min(.0075,.0042+area*.00035),slen=Math.max(.25,Math.min((W-.5)/2,.25+area*.05));
+const shaft=new THREE.Group();shaft.position.set(0,sy,sz);g.add(shaft);
+cyl(.0127,tl,M.galv,0,0,0,shaft).rotation.z=Math.PI/2;
+for(const sx of[-1,1]){cyl(.065,.05,M.galv,sx*(W/2+.04),0,0,shaft).rotation.z=Math.PI/2;cyl(.075,.008,M.galv,sx*(W/2+.012),0,0,shaft).rotation.z=Math.PI/2;
+const x0=sx<0?-(tl/2-.2):tl/2-.2-slen;const sp=new THREE.Mesh(new THREE.TubeGeometry(new Helix(.045,slen,Math.round(slen/(wire*1.05))),Math.round(slen/(wire*1.05))*10,wire/2,6,false),M.spring);sp.position.x=x0;sp.castShadow=true;shaft.add(sp);
+cyl(.05,.035,M.cone,sx*(tl/2-.2),0,0,shaft).rotation.z=Math.PI/2;cyl(.05,.035,M.cone,sx*(tl/2-.2-slen),0,0,shaft).rotation.z=Math.PI/2;
+box(.012,.16,.15,M.galv,sx*tl/2,sy,sz+.05,mg);box(.09,.13,.14,M.galv,sx*(tl/2-.2-slen-.02),sy,sz+.06,mg)}
+box(.08,.12,.14,M.galv,0,sy,sz+.06,mg);
+const cables=[-1,1].map(sx=>({sx,m:box(.004,1,.004,M.galv,0,0,0,mg)}));
+const panelApply=t=>{const tr=t*trMax;for(let i=0;i<n;i++){const a=tp(ph*i+tr),b=tp(ph*(i+1)+tr),p=panels[i];p.position.set(0,(a[0]+b[0])/2,(a[1]+b[1])/2);p.rotation.x=Math.atan2(b[1]-a[1],b[0]-a[0])}
+shaft.rotation.x=-tr/.065;const c=tp(tr);for(const k of cables)orient(k.m,new THREE.Vector3(k.sx*(W/2+.04),sy,sz+.065),new THREE.Vector3(k.sx*(W/2+.04),c[0]+.04,c[1]-.01),0)};
+anim.apply=panelApply;
+if(cfg.motor){const top=panels[n-1],cm=ceilingMotor(mg,H,trMax+.4,H+.5);box(.06,.05,.04,M.steel,0,ph/2-.07,-d/2-.02,top);
+anim.apply=t=>{panelApply(t);const a=ph/2-.07,b=-d/2-.02,th=top.rotation.x;cm(t*trMax,new THREE.Vector3(0,top.position.y+a*Math.cos(th)-b*Math.sin(th),top.position.z+a*Math.sin(th)+b*Math.cos(th)))}}
+return{x0:-W/2-.07,x1:W/2+.07,h:H+.07}}
+
+function bars(p,iw,ih,y0,z,wide){const fm=plain(),bw=wide?.05:.02,sp=wide?.14:.11,n=Math.max(2,Math.floor(iw/sp));for(let i=0;i<n;i++)box(bw,ih,.02,fm,-iw/2+iw/n*(i+.5),y0+ih/2,z,p)}
+function infill(p,iw,ih,y0){const fm=plain(),k=cfg.acabado,a=cfg.lamaA;
+if(k==='lamaH'){const n=Math.max(1,Math.round(ih/a)),st=ih/n;for(let i=0;i<n;i++)box(iw,cfg.rendija?st*.8:st-.004,.02,fm,0,y0+st*(i+.5),0,p);if(!cfg.rendija)box(iw,ih,.004,M.dark,0,y0+ih/2,-.012,p)}
+else if(k==='lamaV'){const n=Math.max(1,Math.round(iw/a)),st=iw/n;for(let i=0;i<n;i++)box(cfg.rendija?st*.8:st-.004,ih,.02,fm,-iw/2+st*(i+.5),y0+ih/2,0,p);if(!cfg.rendija)box(iw,ih,.004,M.dark,0,y0+ih/2,-.012,p)}
+else if(k==='librillo'){const n=Math.max(1,Math.round(ih/.07)),st=ih/n;for(let i=0;i<n;i++){const s=box(iw,.085,.01,fm,0,y0+st*(i+.5),0,p);s.rotation.x=.6}}
+else if(k==='barrotes'||k==='barrotesA')bars(p,iw,ih,y0,0,k==='barrotesA');
+else if(k==='perforada'){const m=finish('flat','mate',1,1).clone();const t=perfA.clone();t.needsUpdate=true;t.repeat.set(iw/.045,ih/.045);m.alphaMap=t;m.alphaTest=.5;m.side=THREE.DoubleSide;
+const o=box(iw,ih,.003,m,0,y0+ih/2,0,p);o.castShadow=false}
+else if(k==='sandwich')box(iw,ih,.03,finish('estrecho','mate',iw,Math.max(1,ih/.5)),0,y0+ih/2,0,p);
+else box(iw,ih,.018,finish('flat','mate',1,1),0,y0+ih/2,0,p)}
+
+function leaf(w,h,wk){const p=new THREE.Group(),t=.05,fm=plain(),iw=w-2*t,ih=h-2*t;
+box(w,t,t,fm,0,t/2,0,p);box(w,t,t,fm,0,h-t/2,0,p);box(t,h,t,fm,-w/2+t/2,h/2,0,p);box(t,h,t,fm,w/2-t/2,h/2,0,p);
+let fh=ih;if(cfg.ventanas){const top=Math.min(.6,ih*.28);fh=ih-top-t;box(iw,t,t,fm,0,t+fh+t/2,0,p);bars(p,iw,top,t+fh+t,0,false)}
+infill(p,iw,fh,t);
+if(wk){const ww=wk.x1-wk.x0;box(.04,wk.h,.06,fm,wk.x0,wk.h/2+.02,.004,p);box(.04,wk.h,.06,fm,wk.x1,wk.h/2+.02,.004,p);box(ww+.04,.04,.06,fm,wk.c,wk.h+.02,.004,p);
+box(.004,wk.h,.064,M.dark,wk.x0+.02,wk.h/2+.02,.004,p);box(.004,wk.h,.064,M.dark,wk.x1-.02,wk.h/2+.02,.004,p);
+const right=cfg.pasoPos==='derecha';handle(p,right?wk.x0+.1:wk.x1-.1,1.0,.04,right?1:-1)}
+return p}
+
+function buildBatiente(g){
+const W=cfg.W,H=cfg.H,n=cfg.hojas,lw=W/n-.012,lh=H-.05,fm=plain();
+box(.12,H+.12,.12,fm,-W/2-.07,(H+.12)/2,0,g);box(.12,H+.12,.12,fm,W/2+.07,(H+.12)/2,0,g);
+const piv=[];
+for(let i=0;i<n;i++){const left=i===0;const pv=new THREE.Group();pv.position.set(left?-W/2:W/2,.04,0);g.add(pv);
+let wk=null;if(cfg.paso==='inc'){const pos=cfg.pasoPos,mine=n===1||(pos==='derecha'?!left:left);
+if(mine){if(n===2&&pos==='centro'){const c=lw/2-.2-.45;wk={x0:c-.45,x1:c+.45,h:Math.min(2.05,cfg.H-.22),c}}else wk=wicket(lw)}}
+const lf=leaf(lw,lh,wk);lf.position.x=left?lw/2+.006:-lw/2-.006;pv.add(lf);
+for(const y of[.25,lh-.25])cyl(.02,.12,M.steel,0,y,0,pv);piv.push(pv)}
+if(n===2)box(.03,.16,.03,M.black,-.04,1.05,.045,g);
+const leafApply=t=>{piv[0].rotation.y=t*1.45;if(piv[1])piv[1].rotation.y=-t*1.45};anim.apply=leafApply;
+if(cfg.motor){const arms=piv.map((pv,i)=>{const sx=i===0?1:-1,hx=pv.position.x,P=new THREE.Vector3(hx-sx*.1,.55,-.2);
+box(.07,.09,.16,M.steel,P.x,.55,-.13,g);cyl(.012,.1,M.steel,P.x,.55,-.2,g);box(.09,.07,.06,M.steel,sx*.85,.51,-.055,pv);
+const hyd=/PH/.test(modelOk()),body=hyd?box(.09,1,.075,M.alu,0,0,0,g):cyl(.038,1,M.alu,0,0,0,g),cap=cyl(.044,1,M.black,0,0,0,g),rod=cyl(.013,1,M.chrome,0,0,0,g);return{P,body,cap,rod,sx,pv}});
+flasher(g,-W/2-.07,H+.12,0);
+anim.apply=t=>{leafApply(t);for(const a of arms){const th=a.pv.rotation.y,x=a.sx*.85,z=-.08;
+const Q=new THREE.Vector3(a.pv.position.x+x*Math.cos(th)+z*Math.sin(th),.55,-x*Math.sin(th)+z*Math.cos(th));
+orient(a.body,a.P,Q,0,.5);orient(a.cap,a.P,Q,0,.12);orient(a.rod,a.P,Q,.48)}}}
+return{x0:-W/2-.13,x1:W/2+.13,h:H+.12}}
+
+function buildCorredera(g){
+const W=cfg.W,H=cfg.H,lw=W+.3,lh=H-.1,fm=plain();
+box(2*W+.9,.02,.05,M.steel,-W/2-.15,.01,0,g);
+box(.1,H+.1,.1,fm,W/2+.07,(H+.1)/2,0,g);
+const lp=new THREE.Group();g.add(lp);
+let wk=null;if(cfg.paso==='inc'){const L=wicket(W);wk={x0:L.x0+.15,x1:L.x1+.15,h:L.h,c:L.c+.15}}
+const lf=leaf(lw,lh,wk);lf.position.y=.09;lp.add(lf);
+for(const x of[-lw/2+.3,lw/2-.3])cyl(.06,.04,M.steel,x,.06,0,lp,Math.PI/2);
+lp.position.x=-.15;
+const slide=t=>{lp.position.x=-.15-t*W};anim.apply=slide;
+{const px=-W/2-.12,top=lh+.09;box(.1,H+.15,.1,M.steel,px,(H+.15)/2,-.14,g);box(.06,.05,.2,M.galv,px+.02,top+.02,-.06,g);
+for(const z of[.056,-.056]){cyl(.006,.08,M.galv,px+.05,top-.01,z,g);cyl(.028,.045,M.nylon,px+.05,top-.04,z,g)}
+const ux=W/2+.03;box(.012,lh*.55,.12,M.galv,ux+.035,.09+lh*.45,0,g);for(const z of[.052,-.052])box(.07,lh*.55,.008,M.galv,ux,.09+lh*.45,z,g);
+box(.08,.12,.12,M.rubber,ux-.01,.2,0,g)}
+if(cfg.motor){const mx=-W/2+.3;
+box(lw,.035,.018,M.nylon,0,.2,-.036,lp);const nt=Math.floor(lw/.025),teeth=new THREE.InstancedMesh(new THREE.BoxGeometry(.01,.03,.012),M.nylon,nt),dm=new THREE.Object3D();
+for(let i=0;i<nt;i++){dm.position.set(-lw/2+(i+.5)*lw/nt,.2,-.05);dm.updateMatrix();teeth.setMatrixAt(i,dm.matrix)}lp.add(teeth);
+box(.36,.02,.3,M.steel,mx,.01,-.16,g);box(.25,.1,.2,M.motor,mx,.07,-.18,g);box(.24,.14,.18,M.hood,mx,.19,-.18,g);cyl(.09,.24,M.hood,mx,.26,-.18,g).rotation.z=Math.PI/2;box(.03,.03,.01,M.black,mx,.3,-.088,g);
+const pin=new THREE.Group();pin.position.set(mx,.2,-.067);g.add(pin);cyl(.026,.03,M.steel,0,0,0,pin);
+for(let i=0;i<12;i++){const tth=box(.012,.03,.012,M.steel,Math.cos(i*Math.PI/6)*.03,0,Math.sin(i*Math.PI/6)*.03,pin);tth.rotation.y=-i*Math.PI/6}
+cyl(.012,.06,M.steel,mx,.17,-.067,g);flasher(g,W/2+.07,H+.1,0);
+anim.apply=t=>{slide(t);pin.rotation.y=t*W/.03}}
+return{x0:-W/2,x1:W/2+.12,h:H+.1}}
+
+function buildLateral(g,side){
+const lw=.9,lh=Math.min(2.1,cfg.H),fm=plain(),xc=side*(cfg.W/2+.55+lw/2),p=new THREE.Group();p.position.x=xc;g.add(p);
+if(isPan()){box(.05,lh+.05,.07,fm,-lw/2-.025,(lh+.05)/2,-.01,p);box(.05,lh+.05,.07,fm,lw/2+.025,(lh+.05)/2,-.01,p);box(lw+.1,.05,.07,fm,0,lh+.025,-.01,p);
+const n=Math.max(4,Math.round(cfg.H/.5)),rx=cfg.acabado==='cuarterones'?2:lw;box(lw-.01,lh-.01,.045,finish(cfg.acabado,panSurf(),cfg.acabado==='vert'?6:rx,cfg.acabado==='vert'?1:lh/(cfg.H/n)),0,lh/2,0,p)}
+else{box(.08,lh+.08,.08,fm,-lw/2-.04,(lh+.08)/2,0,p);box(.08,lh+.08,.08,fm,lw/2+.04,(lh+.08)/2,0,p);const lf=leaf(lw-.02,lh-.04,null);lf.position.y=.03;p.add(lf)}
+handle(p,side>0?-lw/2+.09:lw/2-.09,1.0,.04,side>0?1:-1);
+return{x0:xc-lw/2-.08,x1:xc+lw/2+.08,h:lh+.08}}
+
+function buildWall(ops){
+const T=.3;ops.sort((a,b)=>a.x0-b.x0);const minX=ops[0].x0-2.6,maxX=ops[ops.length-1].x1+2.6,Hm=Math.max(...ops.map(o=>o.h)),Hw=Hm+1.3;
+let cur=minX;const seg=(a,b)=>{if(b-a<.01)return;box(b-a,Hw,T,stucco,(a+b)/2,Hw/2,-T/2,world,.5);box(b-a,.42,T+.02,M.stone,(a+b)/2,.21,-T/2,world)};
+for(const o of ops){seg(cur,o.x0);box(o.x1-o.x0,Hw-o.h,T,stucco,(o.x0+o.x1)/2,o.h+(Hw-o.h)/2,-T/2,world,.5);cur=o.x1}seg(cur,maxX);
+const L=ops[0].x0,R=ops[ops.length-1].x1,cor=cfg.tipo==='corredera',iw=R-L+(cor?cfg.W+1:1.2),ic=(L+R)/2-(cor?cfg.W/2:0);
+const room=new THREE.Mesh(new THREE.BoxGeometry(iw,Hm+.5,5),M.interior);room.position.set(ic,(Hm+.5)/2+.003,-T-2.52);room.receiveShadow=true;world.add(room)}
+
+let showWall=true,mode='normal';
+function disposeTree(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose()})}
+function rebuild(){
+if(content){doorRoot.remove(content);disposeTree(content)}disposeTree(world);world.clear();
+for(const k in cache)cache[k].dispose();cache={};
+anim.tick=()=>{};content=new THREE.Group();const g=new THREE.Group();content.add(g);
+const ops=[isSec()?buildSeccional(g):cfg.tipo==='basculante'?buildBasculante(g):cfg.tipo==='batiente'?buildBatiente(g):buildCorredera(g)];
+if(cfg.motor&&cfg.cuadro)cuadro(g);
+if(cfg.paso==='lat')ops.push(buildLateral(g,cfg.pasoPos==='derecha'?1:-1));
+const mn=Math.min(...ops.map(o=>o.x0)),mx=Math.max(...ops.map(o=>o.x1)),sh=-(mn+mx)/2;
+g.position.x=sh;buildWall(ops.map(o=>({x0:o.x0,x1:o.x1,h:o.h})));world.position.set(sh,0,0);
+content.userData.span=mx-mn;doorRoot.add(content);
+anim.apply(openCur);updateModeVis();updateFicha();if(mode==='normal')frame()}
+function updateModeVis(){const free=mode!=='normal';world.visible=showWall&&!free;ground.visible=!free;catcher.visible=free;if(content){content.position.z=free?0:ZD;content.traverse(o=>{if(o.userData.mech)o.visible=!free})}}
+const fitDist=(span,H)=>{const t=Math.tan(camera.fov*Math.PI/360);return Math.max((H+1)/(2*t),(span+1.2)/(2*t*camera.aspect))+.6};
+function frame(){const span=content.userData.span,H=cfg.H,dist=fitDist(span,H);
+controls.target.set(0,H*.48,ZD);camera.position.set(span*.32,H*.62+.4,dist);controls.update()}
+
+let openCur=0,openTgt=0,last=0;
+$('#bOpen').onclick=()=>{openTgt=openTgt?0:1;$('#bOpen span').textContent=openTgt?'Cerrar':'Abrir'};
+$('#bWall').onclick=()=>{showWall=!showWall;$('#bWall span').textContent=showWall?'Fachada':'Sin fachada';updateModeVis()};
+function resize(){const r=viewer.getBoundingClientRect();if(!r.width||!r.height||renderer.xr.isPresenting)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();if(mode==='normal'&&content)frame()}
+const ro=new ResizeObserver(resize);ro.observe(viewer);
+
+/* ---------- Modo foto ---------- */
+const photo=$('#photo');let pdist=8;
+function enterPhoto(file){photo.onload=()=>{mode='photo';viewer.classList.add('photo');controls.enabled=false;
+doorRoot.position.set(0,0,0);doorRoot.rotation.set(0,0,0);doorRoot.scale.setScalar(1);$('#sRot').value=0;$('#sSize').value=100;
+const H=cfg.H;pdist=fitDist(content.userData.span,H)*1.15;camera.position.set(0,H*.5,pdist);camera.lookAt(0,H*.5,0);
+updateModeVis();toggleTools(true);document.body.classList.add('ph');setSheet('peek')};photo.src=URL.createObjectURL(file)}
+function exitPhoto(){mode='normal';viewer.classList.remove('photo');controls.enabled=true;doorRoot.position.set(0,0,0);doorRoot.rotation.set(0,0,0);doorRoot.scale.setScalar(1);updateModeVis();frame();toggleTools(false);document.body.classList.remove('ph')}
+function toggleTools(p){$('#bExit').hidden=!p;$('#bWall').hidden=p;$('#bAR').hidden=p}
+$('#bCam').onclick=()=>$('#fCam').click();$('#bPick').onclick=()=>$('#fPick').click();
+for(const id of['#fCam','#fPick'])$(id).onchange=e=>{const f=e.target.files[0];if(f)enterPhoto(f);e.target.value=''};
+$('#bExit').onclick=exitPhoto;
+$('#sRot').oninput=e=>doorRoot.rotation.y=e.target.value*Math.PI/180;
+$('#sSize').oninput=e=>doorRoot.scale.setScalar(e.target.value/100);
+const ptrs=new Map();let g0=null;
+const snap=()=>({pts:[...ptrs.values()].map(p=>({...p})),pos:doorRoot.position.clone(),s:doorRoot.scale.x,r:doorRoot.rotation.y});
+const wpp=()=>2*pdist*Math.tan(camera.fov*Math.PI/360)/viewer.clientHeight;
+cv.addEventListener('pointerdown',e=>{if(mode!=='photo')return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});g0=snap()});
+cv.addEventListener('pointermove',e=>{if(mode!=='photo'||!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const P=[...ptrs.values()],k=wpp();
+if(P.length===1&&g0.pts.length===1){doorRoot.position.x=g0.pos.x+(P[0].x-g0.pts[0].x)*k;doorRoot.position.y=g0.pos.y-(P[0].y-g0.pts[0].y)*k}
+else if(P.length>=2&&g0.pts.length>=2){const[a,b]=P,[a0,b0]=g0.pts;const d=Math.hypot(b.x-a.x,b.y-a.y),d0=Math.hypot(b0.x-a0.x,b0.y-a0.y)||1;
+const s=Math.min(4,Math.max(.15,g0.s*d/d0));doorRoot.scale.setScalar(s);
+const an=Math.atan2(b.y-a.y,b.x-a.x)-Math.atan2(b0.y-a0.y,b0.x-a0.x);doorRoot.rotation.y=Math.max(-1.1,Math.min(1.1,g0.r-an));
+doorRoot.position.x=g0.pos.x+((a.x+b.x)-(a0.x+b0.x))/2*k;doorRoot.position.y=g0.pos.y-((a.y+b.y)-(a0.y+b0.y))/2*k;
+$('#sSize').value=Math.round(s*100);$('#sRot').value=Math.round(doorRoot.rotation.y*180/Math.PI)}});
+const up=e=>{ptrs.delete(e.pointerId);g0=snap()};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{if(mode!=='photo')return;e.preventDefault();const s=Math.min(4,Math.max(.15,doorRoot.scale.x*(e.deltaY<0?1.06:.94)));doorRoot.scale.setScalar(s);$('#sSize').value=Math.round(s*100)},{passive:false});
+
+/* ---------- Captura ---------- */
+const modal=$('#modal'),mBody=$('#mBody');
+function showModal(nodes){mBody.replaceChildren(...nodes);modal.classList.add('on')}
+$('#mClose').onclick=()=>{modal.classList.remove('on');mBody.replaceChildren()};
+$('#bShot').onclick=()=>{renderer.render(scene,camera);const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');
+if(mode==='photo'&&photo.naturalWidth){x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);const s=Math.min(c.width/photo.naturalWidth,c.height/photo.naturalHeight),w=photo.naturalWidth*s,h=photo.naturalHeight*s;x.drawImage(photo,(c.width-w)/2,(c.height-h)/2,w,h)}
+else{const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'#b9c7d3');g.addColorStop(.55,'#dfe5ea');g.addColorStop(1,'#ece9e3');x.fillStyle=g;x.fillRect(0,0,c.width,c.height)}
+x.drawImage(cv,0,0);const img=new Image();img.src=c.toDataURL('image/jpeg',.92);img.alt='Captura de la puerta';
+const p=document.createElement('p');p.textContent='Mantén pulsada la imagen para guardarla o compartirla con el cliente (en ordenador, clic derecho).';showModal([img,p])};
+
+/* ---------- AR en vivo ---------- */
+const reticle=new THREE.Mesh(new THREE.RingGeometry(.12,.16,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xc8102e}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+let hitSrc=null,placed=false;
+const arMsg=t=>{const p=document.createElement('p');p.textContent=t;return p};
+function arWhyNot(){const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+if(location.protocol==='file:'||!window.isSecureContext)return'La realidad aumentada solo funciona si la app se abre desde una web con https:// (por ejemplo, subida a vuestra web o a Netlify). Abriendo el archivo directamente desde el móvil no deja usar la cámara.';
+if(window.top!==window.self)return'Aquí dentro la cámara está bloqueada. Abre la app desde vuestra web en el navegador del móvil.';
+if(/Instagram|FBAN|FBAV|WhatsApp|Line\/|Telegram/i.test(ua))return'Estás dentro del navegador de otra app (WhatsApp, Instagram…). Ábrelo en '+(ios?'Safari':'Chrome')+' con el menú «Abrir en el navegador».';
+if(ios)return'En iPhone la realidad aumentada funciona desde Safari, con iOS 12 o más reciente.';
+if(/Android/.test(ua))return'En Android hace falta Chrome y la app «Servicios de Google Play para RA» (ARCore), que se instala gratis desde Google Play. Algunos móviles antiguos no son compatibles.';
+return'La realidad aumentada funciona en el móvil: en iPhone con Safari y en Android con Chrome.'}
+let mvReady=null;
+function loadMV(){return mvReady||(mvReady=new Promise((res,rej)=>{const sc=document.createElement('script');sc.type='module';sc.src='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.4.0/dist/model-viewer.min.js';sc.onload=()=>customElements.whenDefined('model-viewer').then(res);sc.onerror=rej;document.head.append(sc)}))}
+function buildGLB(){const was=openCur;anim.apply(0);const root=new THREE.Group(),cl=content.clone(true);cl.position.set(0,0,0);root.add(cl);root.updateMatrixWorld(true);
+const bb=new THREE.Box3(),c=new THREE.Vector3(),kill=[];cl.traverse(o=>{if(o.isLight||o.isInstancedMesh||o.userData.mech)kill.push(o)});
+for(const o of kill)if(o.parent)o.parent.remove(o);anim.apply(was);
+return new Promise((res,rej)=>new THREE.GLTFExporter().parse(root,r=>res(new Blob([r],{type:'model/gltf-binary'})),rej,{binary:true,maxTextureSize:1024}))}
+let glbURL=null;
+$('#bAR').onclick=async()=>{
+const st=arMsg('Preparando la puerta para verla con la cámara…');showModal([st]);
+try{await loadMV()}catch(e){st.textContent='No se ha podido cargar el visor de realidad aumentada. Revisa la conexión a internet.';return}
+let blob;try{blob=await buildGLB()}catch(e){st.textContent='No se ha podido preparar la puerta en 3D. Prueba otra vez.';return}
+if(glbURL)URL.revokeObjectURL(glbURL);glbURL=URL.createObjectURL(blob);
+const mv=document.createElement('model-viewer');
+for(const[k,v]of Object.entries({src:glbURL,alt:'Puerta configurada en 3D',ar:'','ar-modes':'webxr quick-look','ar-scale':'auto','ar-placement':cfg.arPlace||'floor','camera-controls':'','touch-action':'pan-y','shadow-intensity':'1','environment-image':'neutral','exposure':'1'}))mv.setAttribute(k,v);
+mv.style.cssText='position:relative;width:100%;height:50dvh;background:linear-gradient(#b9c7d3,#ece9e3);border-radius:12px;display:block';
+const btn=document.createElement('button');btn.slot='ar-button';btn.className='btn red';btn.style.cssText='position:absolute;left:12px;right:12px;bottom:12px;width:auto';btn.textContent='Ver en la fachada con la cámara';mv.append(btn);
+const how=arMsg('Toca el botón rojo y apunta con el móvil al suelo delante de la fachada. Cuando aparezca la puerta, arrástrala con un dedo hasta su sitio, gírala con dos dedos y pellízcala para ajustar el tamaño. Sale a tamaño real según las medidas de la ficha.');
+st.textContent='';showModal([mv,how]);
+mv.addEventListener('load',()=>{if(!mv.canActivateAR){btn.remove();how.textContent=arWhyNot()+' Mientras tanto puedes girar la puerta aquí, o usar «Foto»: haces una foto a la fachada y colocas la puerta encima con los dedos.'}},{once:true});
+mv.addEventListener('ar-status',e=>{if(e.detail.status==='failed')how.textContent='No se ha podido arrancar la cámara en modo realidad aumentada. '+arWhyNot()});
+mv.addEventListener('error',()=>{how.textContent='No se ha podido cargar la puerta en el visor. Prueba otra vez.'})};
+
+renderer.setAnimationLoop((t,fr)=>{const dt=Math.min(.05,(t-last)/1000||0);last=t;
+const mov=openCur!==openTgt;if(mov){openCur+=Math.sign(openTgt-openCur)*dt*.55;if(Math.abs(openTgt-openCur)<.01)openCur=openTgt;anim.apply(openCur)}
+anim.tick(dt,mov,t/1000);
+if(mode==='normal')controls.update();
+if(fr&&hitSrc){const r=fr.getHitTestResults(hitSrc);if(r.length){const pose=r[0].getPose(renderer.xr.getReferenceSpace());reticle.visible=!placed;reticle.matrix.fromArray(pose.transform.matrix)}else reticle.visible=false}
+renderer.render(scene,camera)});
+
+/* ---------- Ficha ---------- */
+const MOTN={seccional:'motor de techo con caña de cadena y luz de cortesía',basculante:'motor de techo con caña de cadena y luz de cortesía',corredera:'motor de piñón y cremallera con lámpara destellante',batiente:'motores de brazo hidráulico con lámpara destellante'};
+const VDS={seccional:['Utile 70K','Utile 100K'],basculante:['Utile 70K','Utile 100K'],corredera:['Geko 400K','Simply 600K','Carrera 800K','AG 800K','AG 1000K','AG 1600K','AT Plus 2500K'],
+batiente:['PM1 C300','PM1 C400','PM1 C600','PM C300','PM C400','PM C600','Linear11 C400','Linear11 C500','EGO C400','EGO C500','PH1 270 hidráulico','PH1 390 hidráulico']};
+const VDEF={seccional:'Utile 70K',basculante:'Utile 70K',corredera:'Simply 600K',batiente:'PM1 C400'};
+const modelOk=()=>VDS[cfg.tipo].includes(cfg.modelo)?cfg.modelo:VDEF[cfg.tipo];
+const guia=()=>cfg.H>2.5?'guía de 4 m de aluminio (2+2) con cadena':cfg.trans==='correa'?'guía de 3 m con correa':'guía de 3 m con cadena';
+function motorDesc(){const m=modelOk(),t=cfg.tipo;
+if(t==='seccional'||t==='basculante')return`motor de techo VDS ${m} con ${guia()} y luz de cortesía`;
+if(t==='corredera')return`motor VDS ${m} con piñón y cremallera y lámpara destellante`;
+return`${cfg.hojas===2?'2 motores':'1 motor'} VDS ${m} de brazo, con lámpara destellante`}
+function cuadroDesc(){if(!cfg.cuadro)return cfg.tipo==='corredera'?'placa de control dentro del motor':(cfg.tipo==='batiente'?'sin cuadro (revisar: este motor lo necesita)':'placa de control AT 7070 dentro del motor');
+return cfg.tipo==='batiente'?`cuadro VDS Placa Euro 230 ${cfg.hojas===2?'M2':'M1'} + receptor + caja estanca`:'cuadro de maniobra aparte en caja estanca'}
+const fmt=n=>n.toFixed(2).replace('.',',');
+const colName=()=>cfg.color.sp?SP[cfg.color.sp][0]:`RAL ${cfg.color.ral} ${RAL[cfg.color.ral][0]}`;
+function fichaText(){const sec=isPan();const p=[`Puerta ${TIPO[cfg.tipo].toLowerCase()}${cfg.tipo==='batiente'?` de ${cfg.hojas===1?'una hoja':'dos hojas'}`:''}`,`${fmt(cfg.W)} × ${fmt(cfg.H)} m`,
+cfg.tipo==='basculante'?`hoja ${BAS[cfg.acabado]}`:sec?`panel ${SEC[cfg.acabado]}`:`relleno ${CAN[cfg.acabado]}${isLama()?` de ${Math.round(cfg.lamaA*1000)} mm`:''}`,
+isSec()&&!cfg.color.sp?`superficie ${SUP[cfg.sup]}`:'',colName(),
+cfg.paso==='no'?'sin puerta de paso':cfg.paso==='inc'?`puerta de paso incorporada (${cfg.pasoPos})`:`puerta de paso lateral a juego (${cfg.pasoPos})`,
+cfg.ventanas?(sec?(cfg.vtipo==='panel'&&isSec()?'panel superior acristalado':`${cfg.ventanasN||Math.max(2,Math.round(cfg.W/.75))} mirillas`):'parte superior calada'):(sec?'sin acristalar':'sin parte calada'),
+sec?(cfg.rendija?'con rejillas de ventilación':'sin rejillas'):(isLama()?(cfg.rendija?'con rendija':'ciega, sin rendija'):''),
+cfg.motor?motorDesc():'sin motor (manual)',cfg.motor?cuadroDesc():''].filter(Boolean);return p.join(' · ')}
+function updateFicha(){const t=fichaText();$('#ficha').textContent=t;$('#fichaFull').replaceChildren(...t.split(' · ').map(x=>{const li=document.createElement('li');li.textContent=x;return li}))}
+$('#bCopy').onclick=()=>{const t=fichaText();navigator.clipboard.writeText(t).then(()=>{$('#bCopy').textContent='Copiada';setTimeout(()=>$('#bCopy').textContent='Copiar ficha',1500)}).catch(()=>{const p=document.createElement('p');p.textContent=t;showModal([p])})};
+
+/* ---------- Chat ---------- */
+const log=$('#log'),chips=$('#chips');
+function say(who,text){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;log.append(d);log.scrollTop=log.scrollHeight}
+function setChips(list){chips.replaceChildren(...list.map(t=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.onclick=()=>send(t);return b}))}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const NUMW={una:1,un:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8};
+const toM=(v,u)=>{v=parseFloat(v.replace(',','.'));if(u==='mm')return v/1000;if(u==='cm')return v/100;if(u==='m')return v;return v>=1000?v/1000:v>=50?v/100:v};
+const clampW=v=>Math.min(8,Math.max(1.5,v)),clampH=v=>Math.min(5,Math.max(1.6,v));
+
+function parse(raw){const s=norm(raw),ch=[],notes=[];let hit=false;const set=(k,v,label)=>{cfg[k]=v;done[k]=true;if(label)ch.push(label);hit=true};
+if(/empezar de nuevo|reiniciar|desde cero/.test(s)){Object.assign(cfg,JSON.parse(JSON.stringify(DEF)));for(const k in done)delete done[k];return{ch:['configuración reiniciada'],notes,hit:true}}
+if(/\b(abre|abrir)\b/.test(s)&&!/(abre|abrir) (con|hacia)/.test(s)){if(!openTgt)$('#bOpen').click();notes.push('Abriendo la puerta.');hit=true}
+if(/\b(cierra|cerrar)\b/.test(s)){if(openTgt)$('#bOpen').click();notes.push('Cerrando la puerta.');hit=true}
+if(/seccional/.test(s))set('tipo','seccional','tipo seccional');
+else if(/basculante/.test(s))set('tipo','basculante','tipo basculante');
+else if(/batiente|abatible|practicable/.test(s))set('tipo','batiente','tipo batiente');
+else if(/corredera|corrediza/.test(s))set('tipo','corredera','tipo corredera');
+const hm=s.match(/\b(una|1|dos|2)\s+hojas?\b/);if(hm){const n=NUMW[hm[1]]||+hm[1];set('hojas',n,n===1?'una hoja':'dos hojas');if(!/seccional|corredera/.test(s)){cfg.tipo='batiente';done.tipo=true}}
+const mm=s.match(/(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?\s*(?:x|por|\*|×)\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?/);
+if(mm){const u=mm[2]||mm[4];cfg.W=clampW(toM(mm[1],mm[2]||u));cfg.H=clampH(toM(mm[3],mm[4]||u));done.medidas=true;ch.push(`medidas ${fmt(cfg.W)} × ${fmt(cfg.H)} m`);hit=true}
+else{const aw=s.match(/ancho\s*(?:de)?\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?/),ah=s.match(/alto\s*(?:de)?\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?/);
+if(aw){cfg.W=clampW(toM(aw[1],aw[2]));ch.push(`ancho ${fmt(cfg.W)} m`);hit=true}if(ah){cfg.H=clampH(toM(ah[1],ah[2]));ch.push(`alto ${fmt(cfg.H)} m`);hit=true}if(aw&&ah)done.medidas=true}
+// acabado: se lee una palabra y se adapta al tipo
+let tok=null;
+if(/acanalad\w*\s+(estrech\w*|fin[oa]|s)\b|\bnervio estrecho/.test(s))tok='estrecho';else if(/acanalad\w*\s+(anch\w*|grande|l)\b/.test(s))tok='ancho';else if(/micro/.test(s))tok='micro';
+else if(/acanalad\w*\s+vertical|nervio vertical/.test(s))tok='vert';
+else if(/acanalad|ranurad|nervad/.test(s))tok='medio';else if(/cuarteron|casete|cassette/.test(s))tok='cuarterones';
+else if(/lama vertical/.test(s))tok='lamaV';else if(/librillo|lama inclinada|lamas? ventilad/.test(s))tok='librillo';else if(/lama horizontal|lama opaca|lama ciega|\bciega\b/.test(s))tok='lamaH';
+else if(/barrotes?\s+anch/.test(s))tok='barrotesA';else if(/barrote/.test(s))tok='barrotes';else if(/perforad/.test(s))tok='perforada';else if(/sandwich/.test(s))tok='sandwich';
+else if(/\blis[ao]s?\b/.test(s))tok='liso';
+if(tok){const secT=Object.keys(SEC),canT=Object.keys(CAN);
+if(cfg.tipo==='basculante'){const t=BAS[tok]?tok:['ancho','estrecho','micro'].includes(tok)?'medio':null;if(t)set('acabado',t,`hoja ${BAS[t]}`);else{notes.push(`En basculante la hoja va de chapa: acanalado horizontal o vertical, cuarterones o lisa.`);hit=true}}
+else if(isSec()){if(secT.includes(tok))set('acabado',tok,`panel ${SEC[tok]}`);else if(tok==='vert'){set('acabado','medio','panel acanalado medio (M)');notes.push('En seccional el acanalado va siempre en horizontal.')}else{notes.push(`«${CAN[tok]}» es para cancelas batientes o correderas; en seccional los paneles son de chapa sándwich. Elige acanalado, liso, microline o cuarterones.`);hit=true}}
+else{const t=tok==='liso'?'lisa':tok==='vert'?'lamaV':['medio','ancho','estrecho','micro'].includes(tok)?'sandwich':tok==='cuarterones'?'sandwich':tok;set('acabado',t,`relleno ${CAN[t]}`)}}
+if(/woodgrain|veta|veteado|textura madera/.test(s))set('sup','veta',`superficie ${SUP.veta}`);
+else if(/silkgrain|sedos|satinad/.test(s))set('sup','sedoso',`superficie ${SUP.sedoso}`);
+else if(/plaingrain|\bmate\b/.test(s))set('sup','mate',`superficie ${SUP.mate}`);
+const la=s.match(/lamas?\b[^.,]*?\b(estrech\w*|anch\w*|100|200)\b/);if(la){const v=/anch|200/.test(la[1])?.2:.1;set('lama',true);cfg.lamaA=v;ch.push(`lama de ${v*1000} mm`)}
+const rm=s.match(/ral\s*(\d{4})/);
+const setC=(c,l)=>{cfg.color=c;done.color=true;ch.push(l);hit=true};
+if(rm){if(RAL[rm[1]])setC({ral:rm[1]},`color RAL ${rm[1]} ${RAL[rm[1]][0]}`);else{notes.push(`El RAL ${rm[1]} no está en mi carta todavía. Estos son los más pedidos; puedo añadir el que necesites.`);hit=true}}
+else if(/corten/.test(s))setC({sp:'corten'},'acero corten');
+else if(/oxiron/.test(s))setC({sp:/verde/.test(s)?'oxverde':'oxgris'},/verde/.test(s)?'oxirón verde':'oxirón gris');
+else if(/nogal|walnut/.test(s))setC({sp:'nogal'},'imitación nogal');
+else if(/roble dorado|golden/.test(s))setC({sp:'dorado'},'roble dorado');
+else if(/madera|roble|decograin/.test(s)&&!/textura madera/.test(s))setC({sp:'roble'},'imitación roble');
+else{for(const k of Object.keys(NAMES).sort((a,b)=>b.length-a.length))if(new RegExp('\\b'+k+'\\b').test(s)){setC({ral:NAMES[k]},`color RAL ${NAMES[k]} ${RAL[NAMES[k]][0]}`);break}}
+const pos=/izquierd/.test(s)?'izquierda':/derech/.test(s)?'derecha':/centro|medio\b|central/.test(s)&&!/acanalad\w*\s+medi/.test(s)?'centro':null;
+if(/sin (puerta de paso|peatonal|puerta peatonal|postigo)/.test(s))set('paso','no','sin puerta de paso');
+else if(/puerta de paso|peatonal|postigo|puerta pequena|incorporad|lateral/.test(s)&&(curQ()==='paso'||/puerta|peatonal|postigo/.test(s))||(pos&&(curQ()==='paso'||/lateral|incorporad/.test(s)))){
+const lat=/lateral|al lado|aparte|independiente|separad|fuera|a juego/.test(s);cfg.paso=lat?'lat':(cfg.paso==='lat'&&!/incorporad|en la hoja|dentro/.test(s)&&!pos?'lat':'inc');if(pos)cfg.pasoPos=pos;
+if(cfg.paso==='lat'&&cfg.pasoPos==='centro'){cfg.pasoPos='izquierda';notes.push('Una puerta lateral no puede ir en el centro; la pongo a la izquierda.')}
+done.paso=true;hit=true;ch.push(cfg.paso==='lat'?`puerta de paso lateral a la ${cfg.pasoPos}`:`puerta de paso incorporada (${cfg.pasoPos})`)}
+else if(pos&&cfg.paso!=='no'){cfg.pasoPos=pos;ch.push(`puerta de paso a la ${pos}`);hit=true}
+if(/sin (ventan|cristal|mirilla|parte calada|acristal)/.test(s))set('ventanas',false,'sin ventanas');
+else if(/panel acristalad|panel vidriad|panel de cristal|acristalad/.test(s)){cfg.vtipo='panel';set('ventanas',true,'panel superior acristalado')}
+else{const vn=s.match(/(\d|una|dos|tres|cuatro|cinco|seis|siete|ocho)\s+(ventan|cristal|mirilla)/);
+if(vn){cfg.ventanasN=NUMW[vn[1]]||+vn[1];cfg.vtipo='mirillas';set('ventanas',true,`${cfg.ventanasN} mirillas`)}else if(/ventan|cristal|mirilla|calad/.test(s)){cfg.ventanasN=0;cfg.vtipo='mirillas';set('ventanas',true,isPan()?'con mirillas':'parte superior calada')}}
+if(/sin (rendija|ranura|rejilla|ventilacion)/.test(s))set('rendija',false,'sin rendija');
+else if(/rendija|ranura|rejilla|ventilacion/.test(s)){set('rendija',true,isPan()?'con rejillas de ventilación':'lama con rendija');if(!isPan()&&!isLama()){cfg.acabado='lamaH';done.acabado=true}}
+{let m=null;const t=cfg.tipo;
+if(/utile\s*100|100\s*k\b/.test(s))m='Utile 100K';else if(/utile|70\s*k\b/.test(s))m='Utile 70K';
+else if(/geko/.test(s))m='Geko 400K';else if(/simply/.test(s))m='Simply 600K';else if(/motor carrera|carrera\s*800/.test(s))m='Carrera 800K';
+else if(/\bag\s*(800|1000|1600)/.test(s))m='AG '+s.match(/\bag\s*(800|1000|1600)/)[1]+'K';else if(/at\s*plus|2500\s*k/.test(s))m='AT Plus 2500K';
+else{const b=s.match(/\b(pm1|pm|linear\s*11|ego|ph1?)\s*(?:c|carrera)?\s*-?\s*(\d{2,3})\b/)||(t==='batiente'||/batiente/.test(s)?s.match(/()\bc\s*-?\s*(30|40|50|60|300|400|500|600)\b/):null);
+if(b){let fam=(b[1]||'pm1').replace(/\s/g,'');fam=fam==='linear11'?'Linear11':fam==='ego'?'EGO':fam.toUpperCase();let c=b[2];if(c.length===2)c+='0';
+m=fam.startsWith('PH')?`PH1 ${c==='270'||c==='300'?'270':'390'} hidráulico`:`${fam} C${c}`}}
+if(m){if(!/batiente|seccional|basculante|corredera/.test(s)){const own=Object.keys(VDS).filter(k=>VDS[k].includes(m));if(own.length&&!own.includes(t)){notes.push(`El ${m} es de ${own.join(' / ')}; para esta puerta usa uno de estos: ${VDS[t].join(', ')}.`);m=null;hit=true}}
+if(m){cfg.modelo=m;done.modelo=true;if(!cfg.motor){cfg.motor=true;done.motor=true;notes.push('Ábrela para verla funcionar.')}ch.push('motor VDS '+m);hit=true}}
+if(/correa/.test(s))set('trans','correa','transmisión por correa');else if(/\bcadena\b/.test(s)&&!/sin cadena/.test(s))set('trans','cadena','transmisión por cadena')}
+if(/sin cuadro|cuadro integrado|integrado en el motor|lleva(n)? el cuadro dentro/.test(s))set('cuadro',false,'cuadro integrado en el motor');
+else if(/cuadro|centralita|placa de maniobra|electronica/.test(s)){set('cuadro',true,'cuadro de maniobra aparte');if(!cfg.motor){cfg.motor=true;done.motor=true;ch.push(MOTN[cfg.tipo])}}
+if(/sin motor|manual(es)?\b|sin automatism/.test(s))set('motor',false,'sin motor');
+else if(/motor|motoriz|automatiz|automatism/.test(s)&&!/cuadro/.test(s)&&!cfg.motor){set('motor',true,'motorizada');notes.push(isSec()?'Ábrela para verla funcionar: se enciende la luz del motor y la cadena arrastra la puerta. Si quitas la fachada y giras la vista hacia dentro, ves la caña entera.':'Ábrela para verla funcionar.')}
+if(cfg.modelo&&!VDS[cfg.tipo].includes(cfg.modelo)){cfg.modelo='';delete done.modelo}
+if(!done.cuadro)cfg.cuadro=cfg.tipo==='batiente';
+// coherencia con catálogo
+if(isSec()&&!SEC[cfg.acabado]){cfg.acabado='medio';notes.push('He puesto el panel en acanalado medio, que es el estándar de seccional.')}
+if(cfg.tipo==='basculante'&&!BAS[cfg.acabado]){cfg.acabado='medio';notes.push('He puesto la hoja en acanalado horizontal, el más habitual en basculante.')}
+if(cfg.tipo==='basculante')cfg.vtipo='mirillas';
+if(!isPan()&&!CAN[cfg.acabado]){cfg.acabado='lamaH'}
+if(cfg.tipo==='batiente'&&cfg.paso==='inc'&&cfg.W/cfg.hojas<1.25){cfg.paso='lat';if(cfg.pasoPos==='centro')cfg.pasoPos='izquierda';notes.push('La hoja es demasiado estrecha para meter una puerta de paso dentro; la he puesto lateral.')}
+if(isPan()&&cfg.paso==='inc'){if(cfg.W<2){cfg.paso='lat';if(cfg.pasoPos==='centro')cfg.pasoPos='izquierda';notes.push('Por debajo de 2 m de ancho los fabricantes no hacen puerta peatonal incorporada; la he puesto lateral a juego.')}
+else if(cfg.W>4.25)notes.push('Ojo: con puerta peatonal incorporada los catálogos residenciales suelen llegar hasta 4,25 m de ancho. Consulta al fabricante.');
+if(cfg.H>3.125)notes.push('Ojo: con puerta peatonal incorporada el alto máximo habitual es unos 3,1 m.')}
+if(isPan()&&cfg.color.sp&&SP[cfg.color.sp][3]!=='wood'){notes.push(`${SP[cfg.color.sp][0]} es un acabado de cancelas; en ${TIPO[cfg.tipo].toLowerCase()} te pongo imitación madera o un RAL.`);cfg.color={ral:'9016'}}
+return{ch,notes,hit}}
+
+const ORDER=['tipo','medidas','acabado','sup','lama','color','paso','ventanas','rendija','motor','modelo','trans','cuadro'];
+function skip(k){return(k==='sup'&&(!isSec()||cfg.color.sp))||(k==='lama'&&(isPan()||!isLama()))||(k==='rendija'&&!isPan()&&!isLama())||((k==='cuadro'||k==='modelo')&&!cfg.motor)||(k==='trans'&&(!cfg.motor||!isPan()||cfg.H>2.5))}
+function curQ(){return ORDER.find(k=>!done[k]&&!skip(k))}
+function question(k){const sec=isPan(),bas=cfg.tipo==='basculante';switch(k){
+case'tipo':return['¿Qué tipo de puerta es: seccional, basculante, batiente o corredera?',['Seccional','Basculante','Batiente de dos hojas','Batiente de una hoja','Corredera']];
+case'medidas':return['¿Qué medidas tiene el hueco? Dime ancho por alto (por ejemplo 3 x 2,5 m o 3000 x 2500).',['2,5 x 2,125 m','3 x 2,5 m','4 x 2,5 m','5 x 2 m']];
+case'acabado':return bas?['¿Qué dibujo lleva la chapa de la hoja?',['Acanalado horizontal','Acanalado vertical','Cuarterones','Chapa lisa']]:sec?['¿Qué diseño de panel? Son los que trabajan Hörmann y Novoferm.',['Acanalado medio (M)','Acanalado ancho (L)','Acanalado estrecho (S)','Liso','Microline','Cuarterones']]:['¿Cómo quieres el relleno de la hoja?',['Lama horizontal ciega','Lama vertical ciega','Librillo (ventilada)','Barrotes estrechos','Barrotes anchos','Chapa lisa','Chapa perforada','Sándwich']];
+case'sup':return['¿Qué superficie lleva la chapa?',['Woodgrain (veteado)','Silkgrain (liso sedoso)','Mate (tipo Plaingrain)']];
+case'lama':return['¿Qué ancho de lama?',['Lama de 100 mm','Lama de 200 mm']];
+case'color':return sec?['¿De qué color? Dime cualquier RAL o un acabado imitación madera.',['RAL 9016 blanco','RAL 7016 antracita','RAL 9006 aluminio','RAL 8017 marrón','RAL 9005 negro','Roble dorado','Nogal']]:['¿De qué color? Cualquier RAL, imitación madera, corten u oxirón.',['RAL 7016 antracita','RAL 9016 blanco','RAL 6009 verde','RAL 8017 marrón','Acero corten','Oxirón gris','Nogal']];
+case'paso':return['¿Lleva puerta de paso? Puede ir incorporada en la hoja o aparte, en un lateral a juego.',['Sin puerta de paso','Incorporada a la izquierda','Incorporada en el centro','Incorporada a la derecha','Lateral izquierda','Lateral derecha']];
+case'ventanas':return bas?['¿Lleva mirillas en la parte de arriba de la hoja?',['Sin acristalar','Mirillas','4 mirillas']]:sec?['¿Lleva acristalamiento? Mirillas en el panel de arriba o el panel superior entero acristalado.',['Sin acristalar','Mirillas','4 mirillas','Panel acristalado arriba']]:['¿Quieres la parte de arriba calada (con barrotes, para que pase la luz)?',['Sin parte calada','Con parte calada']];
+case'modelo':return[`¿Qué motor VDS? (según la tarifa 2022; en corredera la K son los kilos de hoja que mueve)`,VDS[cfg.tipo]];
+case'trans':return['¿La guía la quieres de cadena o de correa? La correa es más silenciosa.',['Cadena','Correa']];
+case'cuadro':return cfg.tipo==='batiente'?['Los motores de batiente de VDS van sin placa: necesitan cuadro. ¿Pongo la Placa Euro 230 con receptor en caja estanca?',['Con cuadro aparte','Sin cuadro']]:
+cfg.tipo==='corredera'?['Este motor de corredera ya trae la placa de control dentro. ¿Quieres además un cuadro aparte?',['Cuadro integrado en el motor','Con cuadro aparte']]:
+['El Utile trae la placa AT 7070 dentro del motor. ¿Quieres además un cuadro aparte?',['Cuadro integrado en el motor','Con cuadro aparte']];
+case'motor':return[sec?'¿La motorizamos? Va un motor de techo con caña de cadena, carro y brazo, y luz de cortesía.':cfg.tipo==='corredera'?'¿La motorizamos? Va un motor de suelo con piñón y cremallera, más lámpara destellante.':'¿La motorizamos? Van motores de brazo hidráulico en cada hoja, más lámpara destellante.',['Con motor','Sin motor']];
+case'rendija':return sec?['¿Lleva rejillas de ventilación abajo?',['Sin rejillas','Con rejillas de ventilación']]:['¿Las lamas van juntas (ciega) o con rendija entre ellas?',['Sin rendija','Con rendija']];}}
+function nextStep(prefix){const k=curQ();
+if(!k){say('bot',(prefix?prefix+'\n\n':'')+'Puerta lista. Gírala con el dedo, ábrela, o haz una foto a la fachada del cliente para colocarla encima. Puedes seguir cambiando lo que quieras.');setChips(['Abrir puerta','Cambiar color','Cambiar medidas','Empezar de nuevo']);return}
+const[q,c]=question(k);say('bot',(prefix?prefix+'\n\n':'')+q);setChips(c)}
+function send(t){t=t.trim();if(!t)return;if(document.body.dataset.s==='peek'&&!document.body.classList.contains('ph'))setSheet('half');if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}say('user',t);
+if(/^cambiar color$/i.test(t)){delete done.color;return nextStep('')}if(/^cambiar medidas$/i.test(t)){delete done.medidas;return nextStep('')}
+if(/^abrir puerta$/i.test(t)){if(!openTgt)$('#bOpen').click();return say('bot','Abriendo la puerta.')}
+const k0=curQ();const r=parse(t);
+if(!r.hit){say('bot','No te he entendido. '+(k0?question(k0)[0]:'Puedes cambiar cualquier cosa: tipo, medidas, panel o relleno, superficie, color RAL, puerta de paso, acristalamiento o rendija.'));if(k0)setChips(question(k0)[1]);return}
+if(r.ch.length)rebuild();
+let msg=r.ch.length?'Hecho: '+r.ch.join(', ')+'.':'';if(r.notes.length)msg+=(msg?'\n':'')+r.notes.join('\n');nextStep(msg)}
+$('#form').onsubmit=e=>{e.preventDefault();const v=$('#txt').value;$('#txt').value='';send(v)};
+
+rebuild();resize();
+say('bot','Hola. Dime cómo quieres la puerta y la monto aquí en 3D. Puedes decirlo todo de golpe, por ejemplo: «seccional de 3 x 2,5 acanalado ancho woodgrain RAL 7016 con puerta de paso a la izquierda y panel acristalado», o ir paso a paso.');
+nextStep('');
+}}
+</script>
+</body>
+</html>
